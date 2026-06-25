@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PNG Icon 自动切图工具</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">✂️</span>
+      <h1>PNG Icon 自动切图</h1>
+    </div>
+    <div class="top-actions">
+      <label class="btn primary" for="fileInput">📂 上传 PNG</label>
+      <input type="file" id="fileInput" accept="image/png,image/*" hidden />
+      <button class="btn" id="detectBtn" disabled>🔍 自动识别</button>
+      <span class="status" id="status">请上传一张透明背景的 icon sheet</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: settings -->
+    <aside class="panel left" id="leftPanel">
+      <div class="section">
+        <h2 class="section-title">识别参数 <button class="mini" id="resetParams" title="恢复默认">↺</button></h2>
+
+        <div class="field">
+          <label>识别模式</label>
+          <select id="detectMode">
+            <option value="grid">网格推断（推荐）</option>
+            <option value="proximity">邻近合并（无网格）</option>
+          </select>
+        </div>
+
+        <div class="field" id="gridControls">
+          <label>网格结构</label>
+          <div class="row">
+            <select id="gridAuto">
+              <option value="auto">自动推断</option>
+              <option value="manual">手动指定</option>
+            </select>
+          </div>
+          <div class="row gap" id="gridManual" hidden>
+            <input type="number" id="gridRows" min="1" max="64" value="6" />
+            <span class="x">×</span>
+            <input type="number" id="gridCols" min="1" max="64" value="5" />
+            <span class="unit">行 × 列</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>透明度阈值 <b id="alphaVal">12</b> <span class="hint">高于此 alpha 视为内容（含柔和阴影/抗锯齿）</span></label>
+          <input type="range" id="alphaThreshold" min="0" max="128" value="12" />
+        </div>
+
+        <div class="field">
+          <label>实体分离阈值 <b id="coreVal">自动</b> <span class="hint">区分实体与阴影，用于推断网格</span></label>
+          <input type="range" id="coreThreshold" min="0" max="255" value="0" />
+        </div>
+
+        <div class="field">
+          <label>噪点面积阈值 <b id="noiseVal">10</b> px <span class="hint">小于此像素数丢弃</span></label>
+          <input type="range" id="noiseArea" min="0" max="400" value="10" />
+        </div>
+
+        <div class="field">
+          <label>最小边长 <b id="minSizeVal">3</b> px</label>
+          <input type="range" id="minSize" min="1" max="64" value="3" />
+        </div>
+
+        <div class="field">
+          <label>邻近合并间距 <b id="mergeVal">6</b> px <span class="hint">间距内的碎块合并为一个 icon</span></label>
+          <input type="range" id="mergeGap" min="0" max="80" value="6" />
+        </div>
+
+        <div class="field check">
+          <label><input type="checkbox" id="ignoreLabel" /> 忽略底部编号/杂散小标记</label>
+        </div>
+        <div class="field check">
+          <label><input type="checkbox" id="snapSquareDetect" /> 识别框强制正方形</label>
+        </div>
+
+        <button class="btn block primary" id="detectBtn2" disabled>重新识别</button>
+        <button class="btn block ghost" id="clearBtn">清空所有框</button>
+      </div>
+
+      <div class="section">
+        <h2 class="section-title">导出设置</h2>
+
+        <div class="field">
+          <label>输出模式</label>
+          <select id="outputMode">
+            <option value="native">原始裁切尺寸（各自）</option>
+            <option value="uniform">统一输出尺寸</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>裁切形状</label>
+          <select id="shape">
+            <option value="original">保持外接框比例</option>
+            <option value="square">强制正方形</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>目标尺寸</label>
+          <select id="targetSize">
+            <option value="none">保持原分辨率</option>
+            <option value="24">24 px</option>
+            <option value="48">48 px</option>
+            <option value="64">64 px</option>
+            <option value="120">120 px</option>
+            <option value="512">512 px</option>
+            <option value="custom">自定义…</option>
+          </select>
+          <input type="number" id="targetCustom" class="mt" min="1" max="4096" value="256" hidden />
+        </div>
+
+        <div class="field">
+          <label>Padding <b id="padVal">0</b></label>
+          <div class="row gap">
+            <input type="range" id="padding" min="0" max="100" value="0" class="grow" />
+            <select id="paddingUnit">
+              <option value="px">px</option>
+              <option value="pct">%</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="scaleModeField" hidden>
+          <label>统一缩放方式</label>
+          <select id="scaleMode">
+            <option value="fit">各自填满（视觉等大）</option>
+            <option value="relative">保持相对大小</option>
+          </select>
+        </div>
+
+        <div class="field check">
+          <label><input type="checkbox" id="transparentBg" checked /> 保持透明背景</label>
+        </div>
+        <div class="field check">
+          <label><input type="checkbox" id="quantize" /> PNG 压缩（减色优化体积）</label>
+        </div>
+
+        <button class="btn block primary" id="exportZipBtn" disabled>⬇️ 打包 ZIP 导出</button>
+        <button class="btn block" id="exportAllBtn" disabled>逐个下载全部</button>
+      </div>
+    </aside>
+
+    <!-- CENTER: canvas -->
+    <section class="center">
+      <div class="toolbar">
+        <div class="tool-group">
+          <button class="tool active" id="modeSelect" title="选择/编辑">🖱️ 选择</button>
+          <button class="tool" id="modeAdd" title="框选新增">➕ 新增框</button>
+          <button class="tool" id="modePan" title="平移画布">✋ 平移</button>
+        </div>
+        <div class="tool-group">
+          <button class="tool" id="mergeBtn" title="合并所选" disabled>🔗 合并</button>
+          <button class="tool" id="splitBtn" title="拆分所选框" disabled>✂️ 拆分</button>
+          <button class="tool" id="deleteBtn" title="删除所选" disabled>🗑 删除</button>
+        </div>
+        <div class="tool-group right">
+          <button class="tool" id="zoomOut">－</button>
+          <span class="zoom" id="zoomLabel">100%</span>
+          <button class="tool" id="zoomIn">＋</button>
+          <button class="tool" id="zoomFit">适应</button>
+          <label class="chk"><input type="checkbox" id="showLabels" checked /> 编号</label>
+        </div>
+      </div>
+      <div class="viewport" id="viewport">
+        <canvas id="canvas"></canvas>
+        <div class="empty-hint" id="emptyHint">
+          <div class="drop">
+            <div class="big">拖入或上传一张透明 PNG icon sheet</div>
+            <div class="small">支持 6×5 / 6×6 / N×M 等网格，自动识别独立 icon</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: batch panel -->
+    <aside class="panel right">
+      <div class="section grow-section">
+        <h2 class="section-title">批量命名 <span class="count" id="iconCount">0</span></h2>
+        <div class="field">
+          <label>粘贴多行名称（按从左到右、从上到下匹配）</label>
+          <textarea id="namesText" rows="4" placeholder="home&#10;search&#10;settings&#10;profile…"></textarea>
+          <div class="row gap mt">
+            <button class="btn small" id="applyNamesBtn">应用名称</button>
+            <input type="text" id="namePrefix" class="grow" placeholder="前缀，如 icon" value="icon" />
+            <button class="btn small" id="autoNameBtn">自动编号</button>
+          </div>
+        </div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/detect.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
